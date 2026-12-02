@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parent
 DATA_FILE = ROOT / "data" / "cooling_measurements.csv"
 METADATA_FILE = ROOT / "data" / "datasets.csv"
 FIGURE_FILE = ROOT / "figures" / "cooling_comparison.png"
+WATER_FIGURE_FILE = ROOT / "figures" / "water_comparison.png"
+COFFEE_FIGURE_FILE = ROOT / "figures" / "coffee_comparison.png"
+RATE_FIGURE_FILE = ROOT / "figures" / "cooling_rates_by_series.png"
 SUMMARY_FILE = ROOT / "results" / "fit_summary.csv"
 EULER_STEPS_MIN = (10.0, 5.0, 2.0, 1.0)
 THRESHOLD_C = 60.0
@@ -91,6 +94,61 @@ def fit_series(series_id, metadata, values):
     }
 
 
+def save_fit_plot(results, figure_file, title):
+    fig, axes = plt.subplots(2, 1, figsize=(10, 8))
+    colors = plt.get_cmap("tab10")
+    for index, result in enumerate(results):
+        color = colors(index % 10)
+        time = result["time"]
+        temperature = result["temperature"]
+        room = result["room"]
+        fitted = room + (result["initial"] - room) * np.exp(-result["k"] * time)
+        axes[0].scatter(time, temperature, color=color, s=24, alpha=0.8)
+        dense_time = np.linspace(0, result["end_time"], 200)
+        dense_temp = room + (result["initial"] - room) * np.exp(-result["k"] * dense_time)
+        axes[0].plot(dense_time, dense_temp, color=color,
+                     label=f"{result['label']} (k={result['k']:.3f}/min)")
+        axes[1].plot(time, fitted - temperature, "o-", color=color,
+                     markersize=3, label=result["label"])
+
+    axes[0].set_title(title)
+    axes[0].set_ylabel("Temperature (°C)")
+    axes[0].grid(True, alpha=0.3)
+    axes[0].legend(fontsize=8, ncol=2)
+    axes[1].axhline(0, color="black", linewidth=0.8)
+    axes[1].set_xlabel("Time (minutes)")
+    axes[1].set_ylabel("Fit − measurement (°C)")
+    axes[1].grid(True, alpha=0.3)
+    axes[1].legend(fontsize=8, ncol=2)
+    fig.tight_layout()
+    figure_file.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(figure_file, dpi=160)
+    plt.close(fig)
+
+
+def save_rate_plot(results):
+    ordered = sorted(results, key=lambda result: result["k"])
+    labels = [result["label"] for result in ordered]
+    values = [result["k"] for result in ordered]
+    colors = ["tab:blue" if result["material"] == "water" else "tab:orange" for result in ordered]
+    fig, ax = plt.subplots(figsize=(9, 5))
+    positions = np.arange(len(ordered))
+    ax.barh(positions, values, color=colors)
+    ax.set_yticks(positions, labels)
+    ax.set_xlabel("Fitted cooling constant k (per minute)")
+    ax.set_title("Cooling rates by published dataset")
+    ax.text(0.5, -0.20, "Blue = water; orange = coffee. Conditions differ across experiments.",
+            transform=ax.transAxes, ha="center", fontsize=9)
+    ax.grid(axis="x", alpha=0.3)
+    ax.set_axisbelow(True)
+    for position, value in zip(positions, values):
+        ax.text(value + 0.0005, position, f"{value:.4f}", va="center", fontsize=8)
+    fig.tight_layout()
+    RATE_FIGURE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(RATE_FIGURE_FILE, dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     metadata, grouped = read_inputs()
     results = [fit_series(key, metadata[key], values) for key, values in grouped.items()]
@@ -110,32 +168,12 @@ def main():
                 "predicted_minutes_to_60c": "" if result["threshold_time"] is None else f"{result['threshold_time']:.2f}",
             })
 
-    fig, axes = plt.subplots(2, 1, figsize=(11, 10))
-    colors = plt.get_cmap("tab10")
-    for index, result in enumerate(results):
-        color = colors(index % 10)
-        time = result["time"]
-        temp = result["temperature"]
-        room = result["room"]
-        fitted = room + (result["initial"] - room) * np.exp(-result["k"] * time)
-        axes[0].scatter(time, temp, color=color, s=20, alpha=0.8)
-        dense_time = np.linspace(0, result["end_time"], 200)
-        axes[0].plot(dense_time, room + (result["initial"] - room) * np.exp(-result["k"] * dense_time), color=color,
-                     label=f"{result['label']} (k={result['k']:.3f}/min)")
-        axes[1].plot(time, fitted - temp, "o-", color=color, markersize=3, label=result["label"])
-
-    axes[0].set_title("Newton cooling fits across published experiments")
-    axes[0].set_ylabel("Temperature (°C)")
-    axes[0].grid(True, alpha=0.3)
-    axes[0].legend(fontsize=8, ncol=2)
-    axes[1].axhline(0, color="black", linewidth=0.8)
-    axes[1].set_xlabel("Time (minutes)")
-    axes[1].set_ylabel("Fitted temperature − measurement (°C)")
-    axes[1].grid(True, alpha=0.3)
-    axes[1].legend(fontsize=8, ncol=2)
-    fig.tight_layout()
-    FIGURE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIGURE_FILE, dpi=160)
+    save_fit_plot(results, FIGURE_FILE, "Newton cooling fits across all published experiments")
+    water_results = [result for result in results if result["material"] == "water"]
+    coffee_results = [result for result in results if result["material"] == "coffee"]
+    save_fit_plot(water_results, WATER_FIGURE_FILE, "Water cooling: compare measured volumes")
+    save_fit_plot(coffee_results, COFFEE_FIGURE_FILE, "Coffee cooling: compare cup conditions and dataset")
+    save_rate_plot(results)
 
     print("Fit comparison (datasets are separate experiments; compare cautiously):")
     print("Dataset                              k (/min)  half-life  RMSE (C)  time to 60 C")
@@ -143,6 +181,9 @@ def main():
         threshold = "n/a" if result["threshold_time"] is None else f"{result['threshold_time']:.1f} min"
         print(f"{result['label'][:34]:34s} {result['k']:7.4f}  {result['half_life']:7.1f} min  {result['rmse']:7.2f}  {threshold}")
     print(f"Saved comparison plot: {FIGURE_FILE.relative_to(ROOT)}")
+    print(f"Saved water-only plot: {WATER_FIGURE_FILE.relative_to(ROOT)}")
+    print(f"Saved coffee-only plot: {COFFEE_FIGURE_FILE.relative_to(ROOT)}")
+    print(f"Saved rate comparison: {RATE_FIGURE_FILE.relative_to(ROOT)}")
     print(f"Saved fit table: {SUMMARY_FILE.relative_to(ROOT)}")
 
     print("\nEuler step-size study (errors versus exact fitted curve):")

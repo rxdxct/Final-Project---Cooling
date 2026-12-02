@@ -36,6 +36,20 @@ In the current fit, the 100 mL water series has the largest fitted `k` (about 0.
 
 ![Published coffee and water measurements, fitted Newton cooling curves, and residuals](figures/cooling_comparison.png)
 
+### Water volumes only
+
+![Water measurements and Newton fits for the 100 mL, 300 mL, and 800 mL beaker experiments](figures/water_comparison.png)
+
+### Coffee datasets only
+
+![Coffee measurements and Newton fits for the pretty cup, insulated cup, and Manitoba datasets](figures/coffee_comparison.png)
+
+### Fitted rates across water and coffee datasets
+
+![Fitted cooling constants for each dataset, colored by water or coffee](figures/cooling_rates_by_series.png)
+
+The rate plot places the fitted `k` values side by side. Because the source experiments use different setups, it is a descriptive comparison and does not isolate the effect of liquid type.
+
 ## Run
 
 In an Anaconda Prompt opened at the project folder:
@@ -47,7 +61,7 @@ python -m pip install -r requirements.txt
 python cooling_analysis.py
 ```
 
-The script saves the plot to `figures/cooling_comparison.png` and the fit table to `results/fit_summary.csv`.
+The script saves four plots in `figures/` and the fit table to `results/fit_summary.csv`.
 
 ## Limitations and next steps
 

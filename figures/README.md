@@ -1,3 +1,3 @@
 # Generated plot
 
-`cooling_analysis.py` saves the multi-dataset Newton cooling fit and residual plot here as `cooling_comparison.png`.
+`cooling_analysis.py` saves the all-datasets, water-only, coffee-only, and fitted cooling-rate comparison plots here when run.
