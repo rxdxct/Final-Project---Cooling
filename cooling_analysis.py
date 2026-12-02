@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 import csv
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -16,6 +17,7 @@ WATER_FIGURE_FILE = ROOT / "figures" / "water_comparison.png"
 COFFEE_FIGURE_FILE = ROOT / "figures" / "coffee_comparison.png"
 RATE_FIGURE_FILE = ROOT / "figures" / "cooling_rates_by_series.png"
 SUMMARY_FILE = ROOT / "results" / "fit_summary.csv"
+SITE_DATA_FILE = ROOT / "docs" / "cooling_data.json"
 EULER_STEPS_MIN = (10.0, 5.0, 2.0, 1.0)
 THRESHOLD_C = 60.0
 
@@ -82,6 +84,7 @@ def fit_series(series_id, metadata, values):
         "label": metadata["label"],
         "material": metadata["material"],
         "condition": metadata["condition"],
+        "source_url": metadata["source_url"],
         "time": time,
         "temperature": temperature,
         "room": room_temp,
@@ -97,29 +100,38 @@ def fit_series(series_id, metadata, values):
 def save_fit_plot(results, figure_file, title):
     fig, axes = plt.subplots(2, 1, figsize=(10, 8))
     colors = plt.get_cmap("tab10")
+    water_only = bool(results) and all(result["material"] == "water" for result in results)
+    coffee_only = bool(results) and all(result["material"] == "coffee" for result in results)
     for index, result in enumerate(results):
         color = colors(index % 10)
         time = result["time"]
         temperature = result["temperature"]
         room = result["room"]
         fitted = room + (result["initial"] - room) * np.exp(-result["k"] * time)
+        if water_only:
+            series_label = result["condition"]
+        elif coffee_only:
+            series_label = result["label"].replace("Student coffee: ", "")
+        else:
+            series_label = result["label"]
         axes[0].scatter(time, temperature, color=color, s=24, alpha=0.8)
         dense_time = np.linspace(0, result["end_time"], 200)
         dense_temp = room + (result["initial"] - room) * np.exp(-result["k"] * dense_time)
         axes[0].plot(dense_time, dense_temp, color=color,
-                     label=f"{result['label']} (k={result['k']:.3f}/min)")
+                     label=f"{series_label} (k={result['k']:.3f}/min)")
         axes[1].plot(time, fitted - temperature, "o-", color=color,
-                     markersize=3, label=result["label"])
+                     markersize=3, label=series_label)
 
-    axes[0].set_title(title)
+    axes[0].set_title(f"{title}\nMarkers = published measurements; solid lines = fitted Newton models")
     axes[0].set_ylabel("Temperature (°C)")
     axes[0].grid(True, alpha=0.3)
-    axes[0].legend(fontsize=8, ncol=2)
+    axes[0].legend(fontsize=8 if len(results) < 5 else 7, ncol=2 if len(results) > 3 else 1)
     axes[1].axhline(0, color="black", linewidth=0.8)
     axes[1].set_xlabel("Time (minutes)")
-    axes[1].set_ylabel("Fit − measurement (°C)")
+    axes[1].set_title("Residual = fitted value − measurement; negative means the fit is lower")
+    axes[1].set_ylabel("Temperature difference (°C)")
     axes[1].grid(True, alpha=0.3)
-    axes[1].legend(fontsize=8, ncol=2)
+    axes[1].legend(fontsize=8, ncol=2 if len(results) > 3 else 1)
     fig.tight_layout()
     figure_file.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(figure_file, dpi=160)
@@ -149,6 +161,29 @@ def save_rate_plot(results):
     plt.close(fig)
 
 
+def save_site_data(results):
+    """Export fit parameters and source measurements for the static Pages app."""
+    SITE_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    datasets = []
+    for result in results:
+        datasets.append({
+            "id": result["id"],
+            "label": result["label"],
+            "material": result["material"],
+            "condition": result["condition"],
+            "room_c": result["room"],
+            "k_per_min": result["k"],
+            "fitted_initial_c": result["initial"],
+            "half_life_min": result["half_life"],
+            "source_url": result["source_url"],
+            "measurements": [
+                {"time_min": float(time), "temperature_c": float(temperature)}
+                for time, temperature in zip(result["time"], result["temperature"])
+            ],
+        })
+    SITE_DATA_FILE.write_text(json.dumps(datasets, indent=2), encoding="utf-8")
+
+
 def main():
     metadata, grouped = read_inputs()
     results = [fit_series(key, metadata[key], values) for key, values in grouped.items()]
@@ -174,6 +209,7 @@ def main():
     save_fit_plot(water_results, WATER_FIGURE_FILE, "Water cooling: compare measured volumes")
     save_fit_plot(coffee_results, COFFEE_FIGURE_FILE, "Coffee cooling: compare cup conditions and dataset")
     save_rate_plot(results)
+    save_site_data(results)
 
     print("Fit comparison (datasets are separate experiments; compare cautiously):")
     print("Dataset                              k (/min)  half-life  RMSE (C)  time to 60 C")
@@ -185,6 +221,7 @@ def main():
     print(f"Saved coffee-only plot: {COFFEE_FIGURE_FILE.relative_to(ROOT)}")
     print(f"Saved rate comparison: {RATE_FIGURE_FILE.relative_to(ROOT)}")
     print(f"Saved fit table: {SUMMARY_FILE.relative_to(ROOT)}")
+    print(f"Saved interactive site data: {SITE_DATA_FILE.relative_to(ROOT)}")
 
     print("\nEuler step-size study (errors versus exact fitted curve):")
     for result in results:

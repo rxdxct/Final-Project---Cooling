@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore Newton's law of cooling using published coffee and water measurements.">
+  <title>Cooling Lab | Coffee and Water</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">Interactive computational physics project</p>
+    <h1>Cooling Lab</h1>
+    <p>Explore how Newton's law predicts coffee and water cooling. Start with a published experiment, then change the conditions and see how the curve responds.</p>
+  </header>
+
+  <main>
+    <section class="panel controls-panel" aria-labelledby="controls-heading">
+      <div class="section-heading">
+        <p class="eyebrow">Set up a scenario</p>
+        <h2 id="controls-heading">Choose a dataset and conditions</h2>
+      </div>
+      <div class="controls-grid">
+        <label class="field wide">
+          <span>Published experiment</span>
+          <select id="dataset-select" disabled>
+            <option>Loading the fitted datasets…</option>
+          </select>
+        </label>
+        <label class="field" id="volume-field" hidden>
+          <span>Water volume (mL)</span>
+          <input id="volume-input" type="number" min="100" max="800" step="10" value="300">
+          <small id="volume-note">The rate is interpolated between measured volumes.</small>
+        </label>
+        <label class="field">
+          <span>Starting temperature (°C)</span>
+          <input id="initial-input" type="number" step="0.5" value="100">
+        </label>
+        <label class="field">
+          <span>Room temperature (°C)</span>
+          <input id="room-input" type="number" step="0.5" value="23">
+        </label>
+        <label class="field">
+          <span>Target temperature (°C)</span>
+          <input id="target-input" type="number" step="0.5" value="60">
+        </label>
+        <div class="field wide k-field">
+          <div class="range-heading">
+            <label for="k-input">Cooling constant, k</label>
+            <output id="k-output" for="k-input">— per minute</output>
+          </div>
+          <input id="k-input" type="range" min="0.005" max="0.060" step="0.0005" value="0.030">
+          <small>Higher k means faster cooling. The default comes from the selected experiment (or an estimate between measured water volumes).</small>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="reset-button" type="button" class="secondary">Reset to data-based values</button>
+        <span id="status" role="status">Loading data…</span>
+      </div>
+    </section>
+
+    <section class="results-grid" aria-label="Cooling results">
+      <section class="panel graph-panel" aria-labelledby="graph-heading">
+        <div class="section-heading">
+          <p class="eyebrow">Temperature over time</p>
+          <h2 id="graph-heading">Measurements and model</h2>
+        </div>
+        <div class="legend" aria-label="Graph legend">
+          <span><i class="dot"></i>Published measurements</span>
+          <span><i class="line fitted"></i>Best-fit Newton model</span>
+          <span><i class="line what-if"></i>Your what-if prediction</span>
+        </div>
+        <svg id="cooling-chart" viewBox="0 0 800 430" role="img" aria-label="Cooling chart loading"></svg>
+        <p id="chart-note" class="note"></p>
+        <p id="source-line" class="source-line"></p>
+      </section>
+
+      <aside class="panel insight-panel" aria-labelledby="insight-heading">
+        <p class="eyebrow">Your prediction</p>
+        <h2 id="insight-heading">Estimated cooling time</h2>
+        <p id="target-result" class="big-result">—</p>
+        <p id="target-explanation" class="note">Choose a dataset to calculate a prediction.</p>
+        <dl class="metrics">
+          <div><dt>Data-based k estimate</dt><dd id="fitted-k">—</dd></div>
+          <div><dt>Scenario half-life</dt><dd id="half-life">—</dd></div>
+        </dl>
+        <div class="equation">
+          <p>Newton's cooling model</p>
+          <code>T(t) = T<sub>room</sub> + (T<sub>0</sub> − T<sub>room</sub>)e<sup>−kt</sup></code>
+        </div>
+        <p class="caveat">These are model estimates based on specific published experiments. Changing k, volume, or temperatures explores the model; it does not create new measured data.</p>
+      </aside>
+    </section>
+
+    <section class="panel explanation">
+      <p class="eyebrow">How the estimate works</p>
+      <h2>Where does k come from?</h2>
+      <p>The Python analysis fits each published dataset separately. It takes the natural log of the temperature above room temperature, then fits a straight line against time. In <code>ln(T − T<sub>room</sub>) = ln(A) − kt</code>, the line's slope is <code>−k</code>.</p>
+      <p>For water volumes between 100 mL and 800 mL, the calculator linearly interpolates between the three measured volume results. Outside that interval is not offered because it would require extrapolating beyond the data.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Built from the project's <a href="https://github.com/rxdxct/Final-Project---Cooling/blob/main/README.md">published-data analysis</a>. <a id="data-source-link" href="#" target="_blank" rel="noreferrer">Open the selected source</a>.</p>
+  </footer>
+</body>
+</html>

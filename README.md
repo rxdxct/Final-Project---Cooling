@@ -28,6 +28,8 @@ $$
 
 For each series, the script fits the linearized relation `ln(T - T_room) = ln(A) - k*t`, then reports the fitted cooling constant `k`, half-life `ln(2)/k`, root mean square fit error, and fitted time to 60 °C when that threshold is above room temperature and below the fitted starting temperature. It also applies forward Euler's method at several step sizes and compares the numerical values with the exact fitted curve. Residual plots show model minus measurement, which helps distinguish fit mismatch from Euler step-size error.
 
+To estimate `k`, the code first subtracts the room temperature from every measurement, takes the natural log of that temperature difference, then uses a straight-line fit versus time. The slope of that line is `-k`. A larger `k` means faster cooling toward room temperature. In the plots, **markers are the published measurements** and **solid curves are the best-fit Newton models**. The lower panels show residuals: fitted temperature minus measured temperature. For example, a residual of `-5 °C` means the model predicted a temperature 5 °C below the measurement; it does not mean the liquid was at `-5 °C`.
+
 ## Results
 
 Run the program to regenerate the comparison plot and `results/fit_summary.csv`. The plot displays all measurements and fitted curves, followed by fit residuals. The console also reports an Euler step-size comparison for each dataset.
@@ -61,7 +63,13 @@ python -m pip install -r requirements.txt
 python cooling_analysis.py
 ```
 
-The script saves four plots in `figures/` and the fit table to `results/fit_summary.csv`.
+The script saves four plots in `figures/`, the fit table to `results/fit_summary.csv`, and the data file for the interactive site to `docs/cooling_data.json`.
+
+## Interactive calculator
+
+The `docs/` folder contains a browser-based calculator built with HTML, CSS, and JavaScript. It loads fitted parameters and published measurements from `docs/cooling_data.json`. The page shows the published data, the best-fit curve, and a separate what-if curve. You can adjust the starting and room temperatures and try different `k` values. For water, you can also choose a volume from 100 to 800 mL; between the measured volumes the calculator linearly interpolates `k` from the 100, 300, and 800 mL fits. It does not extrapolate outside that measured range.
+
+After syncing these files to GitHub, enable Pages for the public repository by opening **Settings → Pages**, choosing **Deploy from a branch**, selecting `main` and `/docs`, then saving. GitHub Pages can publish from a branch folder when changes are pushed to that branch ([GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)). Once Pages finishes publishing, the calculator will be available at the site URL shown in those settings.
 
 ## Limitations and next steps
 
