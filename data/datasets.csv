@@ -1,0 +1,7 @@
+series_id,label,material,condition,source_url,notes
+coffee_manitoba,Manitoba coffee,coffee,unspecified cup; measured series,https://server.math.umanitoba.ca/~coopers5/pastcourses_unl_materials/project1_coffee_data.pdf,Room temperature reported as 71 F; temperatures stored in original Fahrenheit units.
+water_100ml,Water 100 mL,water,100 mL beaker,https://jwilson.coe.uga.edu/EMAT6680Fa2014/Gieseking/Exploration%2012/Newton's%20Law%20of%20Cooling.htm,Experiment reports 23 C room and 100 C starting water.
+water_300ml,Water 300 mL,water,300 mL beaker,https://jwilson.coe.uga.edu/EMAT6680Fa2014/Gieseking/Exploration%2012/Newton's%20Law%20of%20Cooling.htm,Experiment reports 23 C room and 100 C starting water.
+water_800ml,Water 800 mL,water,800 mL beaker,https://jwilson.coe.uga.edu/EMAT6680Fa2014/Gieseking/Exploration%2012/Newton's%20Law%20of%20Cooling.htm,Experiment reports 23 C room and 100 C starting water.
+coffee_pretty,Student coffee: pretty cup,coffee,pretty cup,https://seniorsecondary.tki.org.nz/Mathematics-and-statistics/Learning-programme-design/Year-12-programme-design/Level-7-example-with-a-statistics-focus/Activity-Cool-coffee,Published as messy real student-collected data; room temperature 21 C.
+coffee_insulated,Student coffee: insulated cup,coffee,insulated cup,https://seniorsecondary.tki.org.nz/Mathematics-and-statistics/Learning-programme-design/Year-12-programme-design/Level-7-example-with-a-statistics-focus/Activity-Cool-coffee,Published as messy real student-collected data; room temperature 21 C.

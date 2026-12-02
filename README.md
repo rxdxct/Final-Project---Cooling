@@ -1,37 +1,44 @@
-# Coffee cooling: Newton's law and Euler's method
+# Comparing cooling experiments with Newton's law
 
 ## Project question
-How well does Newton's law of cooling describe published coffee measurements, and how does Euler's time step affect the numerical solution?
 
-## Progress so far
-The project uses published measurements of cooling coffee. The script estimates the cooling constant, compares the exact solution of Newton's cooling equation with forward Euler simulations, and plots the measurements and errors.
+How do measured cooling conditions relate to the fitted cooling rate, and how well does Newton's law predict each dataset? The program analyzes coffee and water measurements, including water volumes and coffee cup conditions. It estimates each experiment separately so differences in room temperature and units are handled explicitly.
 
-![Published coffee measurements, fitted cooling curve, Euler simulations, and residuals](figures/cooling_analysis.png)
+The comparisons can answer practical questions such as which published setup cooled fastest and how long the fitted model predicts it takes to reach 60 °C. The 60 °C value is a comparison threshold for this project, not a universal recommendation for drinking temperature.
 
-The current fit gives $k = 0.02599$ per minute and a fitted starting temperature of $178.17\,^{\circ}\mathrm{F}$. The measured starting temperature is $186\,^{\circ}\mathrm{F}$ because the fit balances all the data points instead of forcing the curve through the first one.
+## Data and interpretation
 
-| Euler step $\Delta t$ (min) | Maximum difference from exact curve (°F) | RMSE vs. measurements (°F) |
-|---:|---:|---:|
-| 10 | 5.742 | 4.348 |
-| 5 | 2.708 | 3.218 |
-| 2 | 1.048 | 3.035 |
-| 1 | 0.518 | 3.065 |
+The program currently fits six published series:
 
-As the time step shrinks, Euler's solution gets closer to the exact curve. The RMSE against measurements stays near 3 °F for the smaller steps, showing that reducing time-step error does not remove the mismatch between the simple model and the published data.
+- One coffee series from the [University of Manitoba handout](https://server.math.umanitoba.ca/~coopers5/pastcourses_unl_materials/project1_coffee_data.pdf). The room temperature is reported as 71 °F.
+- Three water series (100 mL, 300 mL, and 800 mL) from [Elizabeth Gieseking's experiment](https://jwilson.coe.uga.edu/EMAT6680Fa2014/Gieseking/Exploration%2012/Newton's%20Law%20of%20Cooling.htm). The experiment used beakers, began at 100 °C, and reported a 23 °C room.
+- Two coffee series (a pretty cup and an insulated cup) from the New Zealand [Cool coffee activity](https://seniorsecondary.tki.org.nz/Mathematics-and-statistics/Learning-programme-design/Year-12-programme-design/Level-7-example-with-a-statistics-focus/Activity-Cool-coffee). The activity labels these as messy real student-collected measurements and reports a 21 °C room.
 
-## Data and model
-The measurements are transcribed from the University of Manitoba's [Coffee Experiment Data handout](https://server.math.umanitoba.ca/~coopers5/pastcourses_unl_materials/project1_coffee_data.pdf). The handout reports a room temperature of 71 °F. These are published measurements, not data collected for this project. The CSV is data/coffee_temperature.csv.
+The source measurements are in `data/cooling_measurements.csv`; `data/datasets.csv` records the condition, material, source, and notes for each series. Fahrenheit measurements are converted to Celsius during analysis. The code fits each dataset independently rather than pooling measurements from different experiments.
+
+These comparisons are descriptive. A difference in fitted cooling constant may reflect cup or beaker geometry, volume, starting temperature, room conditions, measurement method, or liquid. In particular, the coffee and water datasets come from different experiments, so they cannot isolate liquid type as the cause of a difference. The within-experiment water-volume comparison and coffee cup comparison are more informative about their named condition changes, though their other experimental details may still vary.
+
+## Model and analysis
 
 Newton's law of cooling is
 
 $$
-\frac{dT}{dt}=-k(T-T_{\text{room}})
+\frac{dT}{dt}=-k(T-T_{room}), \qquad T(t)=T_{room}+A e^{-kt}.
 $$
 
-where $T$ is the coffee temperature and $k$ is the cooling constant. The script estimates $k$ from the linearized relation $\ln(T-T_{\text{room}})=\ln(A)-kt$ and then uses forward Euler to integrate the equation at several step sizes.
+For each series, the script fits the linearized relation `ln(T - T_room) = ln(A) - k*t`, then reports the fitted cooling constant `k`, half-life `ln(2)/k`, root mean square fit error, and fitted time to 60 °C when that threshold is above room temperature and below the fitted starting temperature. It also applies forward Euler's method at several step sizes and compares the numerical values with the exact fitted curve. Residual plots show model minus measurement, which helps distinguish fit mismatch from Euler step-size error.
+
+## Results
+
+Run the program to regenerate the comparison plot and `results/fit_summary.csv`. The plot displays all measurements and fitted curves, followed by fit residuals. The console also reports an Euler step-size comparison for each dataset.
+
+In the current fit, the 100 mL water series has the largest fitted `k` (about 0.0405/min) and the shortest predicted time to 60 °C (about 9.4 minutes). Within the same water experiment, fitted `k` decreases from about 0.0405/min at 100 mL to 0.0263/min at 800 mL, consistent with larger samples cooling more slowly in these measurements. The insulated-cup coffee fit has a smaller `k` than the pretty-cup fit (about 0.0166/min versus 0.0252/min), corresponding to fitted half-lives of about 41.8 and 27.5 minutes. These are results from the listed experiments, not universal values for water, coffee, or cup types. The 100 mL water series also has notably larger fit RMSE (about 5.44 °C), so its one-constant Newton model is a weaker description of those measurements.
+
+![Published coffee and water measurements, fitted Newton cooling curves, and residuals](figures/cooling_comparison.png)
 
 ## Run
-In an Anaconda Prompt opened at the project folder, create and activate an environment, install the packages, and run the script:
+
+In an Anaconda Prompt opened at the project folder:
 
 ```powershell
 conda create -n cooling-project python
@@ -40,7 +47,10 @@ python -m pip install -r requirements.txt
 python cooling_analysis.py
 ```
 
-The script saves the plot to figures/cooling_analysis.png.
+The script saves the plot to `figures/cooling_comparison.png` and the fit table to `results/fit_summary.csv`.
 
 ## Limitations and next steps
-The model assumes a constant room temperature and one cooling constant. The data set is small, and the fitted curve does not match every measurement. Next steps are to review the assignment requirements, explain the model assumptions and fit errors, and prepare the short project video.
+
+The model assumes constant room temperature and one cooling constant per experiment. Some measurements are rounded and unevenly spaced. The linearized fit minimizes error in log temperature excess, so its temperature-scale RMSE is a useful descriptive diagnostic but is not the quantity directly minimized by the fit. A fitted initial temperature may differ from the first measured value. Euler error measures numerical approximation error against the exact solution of the fitted model; residuals measure the model's mismatch with data. Neither establishes that the physical assumptions hold perfectly.
+
+For the final explanation, focus on one within-experiment comparison (for example, water volume), one coffee condition comparison, the broader coffee/water comparison with its caveat, and what the residuals and Euler step-size results tell us.

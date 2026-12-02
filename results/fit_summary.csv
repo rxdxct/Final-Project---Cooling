@@ -1,0 +1,7 @@
+series_id,label,material,condition,room_temp_c,k_per_min,half_life_min,fit_rmse_c,predicted_minutes_to_60c
+coffee_insulated,Student coffee: insulated cup,coffee,insulated cup,21.00,0.01657,41.83,1.05,30.86
+coffee_manitoba,Manitoba coffee,coffee,unspecified cup; measured series,21.67,0.02599,26.67,1.74,16.94
+coffee_pretty,Student coffee: pretty cup,coffee,pretty cup,21.00,0.02520,27.51,0.95,13.65
+water_100ml,Water 100 mL,water,100 mL beaker,23.00,0.04051,17.11,5.44,9.38
+water_300ml,Water 300 mL,water,300 mL beaker,23.00,0.03032,22.86,3.60,17.79
+water_800ml,Water 800 mL,water,800 mL beaker,23.00,0.02626,26.40,2.06,24.53
