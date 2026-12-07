@@ -69,7 +69,7 @@ The script saves four plots in `figures/`, the fit table to `results/fit_summary
 
 The `docs/` folder contains a browser-based calculator built with HTML, CSS, and JavaScript. It loads fitted parameters and published measurements from `docs/cooling_data.json`. The page shows the published data, the best-fit curve, and a separate what-if curve. You can adjust the starting and room temperatures and try different `k` values. For water, you can also choose a volume from 100 to 800 mL; between the measured volumes the calculator linearly interpolates `k` from the 100, 300, and 800 mL fits. It does not extrapolate outside that measured range.
 
-After syncing these files to GitHub, enable Pages for the public repository by opening **Settings → Pages**, choosing **Deploy from a branch**, selecting `main` and `/docs`, then saving. GitHub Pages can publish from a branch folder when changes are pushed to that branch ([GitHub Pages setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)). Once Pages finishes publishing, the calculator will be available at the site URL shown in those settings.
+The live [interactive cooling calculator](https://rxdxct.github.io/Final-Project---Cooling/) is published with GitHub Pages. The site reads its fitted parameters and measurements from `docs/cooling_data.json`. If you update the analysis or source data, run `cooling_analysis.py`, then commit and push the regenerated files so the website reflects the new results.
 
 ## Limitations and next steps
 
