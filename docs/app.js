@@ -9,6 +9,9 @@ const targetInput = document.querySelector("#target-input");
 const kInput = document.querySelector("#k-input");
 const kOutput = document.querySelector("#k-output");
 const fittedKOutput = document.querySelector("#fitted-k");
+const kDifferenceOutput = document.querySelector("#k-difference");
+const kComparisonNote = document.querySelector("#k-comparison-note");
+const fittedTargetOutput = document.querySelector("#fitted-target-time");
 const halfLifeOutput = document.querySelector("#half-life");
 const targetResult = document.querySelector("#target-result");
 const targetExplanation = document.querySelector("#target-explanation");
@@ -21,7 +24,7 @@ const resetButton = document.querySelector("#reset-button");
 let datasets = [];
 
 function formatK(value) {
-  return `${Number(value).toFixed(4)} per minute`;
+  return `${Number(value).toFixed(5)} per minute`;
 }
 
 function selectedDataset() {
@@ -106,6 +109,18 @@ function drawChart(dataset, initial, room, k) {
   chart.append(svgElement("text", { x: 18, y: top + plotHeight / 2, transform: `rotate(-90 18 ${top + plotHeight / 2})`, "text-anchor": "middle", class: "axis-label" }, "Temperature (°C)"));
   chart.append(svgElement("text", { x: left, y: 20, class: "chart-title" }, dataset.label));
 
+  const targetTemperature = Number(targetInput.value);
+  const targetVisible = targetTemperature >= minTemp && targetTemperature <= maxTemp;
+  if (targetVisible) {
+    const targetY = y(targetTemperature);
+    chart.append(svgElement("line", {
+      x1: left, y1: targetY, x2: left + plotWidth, y2: targetY, class: "target-line",
+    }));
+    chart.append(svgElement("text", {
+      x: left + plotWidth - 4, y: targetY - 6, "text-anchor": "end", class: "target-label",
+    }, `Target ${targetTemperature.toFixed(1)} °C`));
+  }
+
   for (const point of dataset.measurements) {
     chart.append(svgElement("circle", { cx: x(point.time_min), cy: y(point.temperature_c), r: 4, class: "measurement" }));
   }
@@ -120,6 +135,19 @@ function drawChart(dataset, initial, room, k) {
   };
   chart.append(svgElement("path", { d: curvePath((time) => fittedTemperature(dataset, time)), class: "fit-line" }));
   chart.append(svgElement("path", { d: curvePath((time) => scenarioTemperature(initial, room, k, time)), class: "scenario-line" }));
+  if (targetTime !== null && Number.isFinite(targetTime) && targetTime <= maxTime && targetVisible) {
+    const crossingX = x(targetTime);
+    const crossingY = y(targetTemperature);
+    chart.append(svgElement("line", {
+      x1: crossingX, y1: crossingY, x2: crossingX, y2: top + plotHeight, class: "target-crossing-line",
+    }));
+    chart.append(svgElement("circle", {
+      cx: crossingX, cy: crossingY, r: 6, class: "target-point",
+    }));
+    chart.append(svgElement("text", {
+      x: crossingX + 7, y: top + plotHeight - 8, class: "target-label",
+    }, `${targetTime.toFixed(1)} min`));
+  }
 }
 
 function calculateTargetTime(initial, room, k, target) {
@@ -144,8 +172,23 @@ function update() {
   const k = Number(kInput.value);
   kOutput.textContent = formatK(k);
   fittedKOutput.textContent = formatK(baseK);
+  const kDifference = k - baseK;
+  if (Math.abs(kDifference) < 0.000005) {
+    kDifferenceOutput.textContent = "0.00000/min (matches reference)";
+    kComparisonNote.textContent = "Your chosen k matches the data-based reference. The dashed curve still responds to your chosen starting and room temperatures.";
+  } else {
+    const direction = kDifference > 0 ? "higher" : "lower";
+    const relativeDifference = Math.abs((kDifference / baseK) * 100);
+    const signedDifference = `${kDifference > 0 ? "+" : "−"}${Math.abs(kDifference).toFixed(5)}`;
+    kDifferenceOutput.textContent = `${signedDifference}/min (${relativeDifference.toFixed(1)}% ${direction})`;
+    kComparisonNote.textContent = `Your chosen k is ${Math.abs(kDifference).toFixed(5)} per minute (${relativeDifference.toFixed(1)}%) ${direction} than the data-based reference. The dashed curve is a what-if; the solid curve remains the data fit.`;
+  }
   halfLifeOutput.textContent = `${(Math.log(2) / k).toFixed(1)} minutes`;
   const time = calculateTargetTime(initial, room, k, target);
+  const fittedTime = calculateTargetTime(initial, room, baseK, target);
+  fittedTargetOutput.textContent = fittedTime === null || !Number.isFinite(fittedTime)
+    ? "Not reached"
+    : `${fittedTime.toFixed(1)} min`;
   if (time === null || !Number.isFinite(time)) {
     targetResult.textContent = "Not reached";
     targetExplanation.textContent = "For this cooling model, the target must be between the starting and room temperatures.";
@@ -162,6 +205,7 @@ function update() {
   } else {
     chartNote.textContent = "The markers are the published measurements. The solid curve is the best fit to those data; the dashed curve uses your selected starting temperature, room temperature, and k.";
   }
+  chartNote.textContent += " The gray guide marks the target temperature; its dot shows the scenario's predicted crossing time when it is within the graph.";
   status.textContent = "Predictions update as you change the controls.";
 }
 
@@ -172,7 +216,7 @@ function setDatasetDefaults(dataset) {
   }
   initialInput.value = dataset.fitted_initial_c.toFixed(1);
   roomInput.value = dataset.room_c.toFixed(1);
-  kInput.value = currentBaseK(dataset).toFixed(4);
+  kInput.value = currentBaseK(dataset).toFixed(5);
 }
 
 async function start() {
@@ -199,7 +243,7 @@ async function start() {
     volumeInput.addEventListener("input", () => {
       const dataset = selectedDataset();
       volumeInput.value = String(Math.max(100, Math.min(800, Number(volumeInput.value) || 100)));
-      kInput.value = estimatedKForVolume(Number(volumeInput.value)).toFixed(4);
+      kInput.value = estimatedKForVolume(Number(volumeInput.value)).toFixed(5);
       update();
     });
     for (const input of [initialInput, roomInput, targetInput, kInput]) input.addEventListener("input", update);

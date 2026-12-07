@@ -40,6 +40,7 @@ button.secondary { border: 1px solid var(--line); background: #f7faf9; color: va
 .dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; background: #374c55; }
 .line { display: inline-block; width: 1.1rem; border-top: 3px solid var(--blue); }
 .line.what-if { border-top: 3px dashed var(--orange); }
+.line.target-guide { border-top: 2px dashed #7b898d; }
 svg { display: block; width: 100%; height: auto; min-height: 280px; overflow: visible; }
 .axis { stroke: #9bacb1; stroke-width: 1; }
 .gridline { stroke: #e6ecec; stroke-width: 1; }
@@ -48,6 +49,9 @@ svg { display: block; width: 100%; height: auto; min-height: 280px; overflow: vi
 .measurement { fill: #374c55; stroke: #fff; stroke-width: 1.5; }
 .fit-line { fill: none; stroke: var(--blue); stroke-width: 3; }
 .scenario-line { fill: none; stroke: var(--orange); stroke-width: 3; stroke-dasharray: 8 6; }
+.target-line, .target-crossing-line { stroke: #7b898d; stroke-width: 1.5; stroke-dasharray: 4 5; }
+.target-point { fill: var(--orange); stroke: #fff; stroke-width: 2; }
+.target-label { fill: var(--muted); font: 12px system-ui, sans-serif; }
 .chart-title { fill: var(--ink); font: 700 15px system-ui, sans-serif; }
 .big-result { margin: .8rem 0 .1rem; color: var(--blue); font-size: clamp(2rem, 4vw, 3.1rem); font-weight: 780; letter-spacing: -.04em; line-height: 1.1; }
 .metrics { margin: 1.5rem 0; border-top: 1px solid var(--line); }
